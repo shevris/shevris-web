@@ -70,7 +70,7 @@ jobs:
           const prs = api(`repos/${repo}/pulls?state=open&per_page=100`);
           if (!prs.length) {
             console.log('no open PRs — nothing to check');
-            return;
+            process.exit(0);
           }
 
           for (const pr of prs) {

@@ -1,0 +1,41 @@
+# Scheduled Failure Notifier — catch-all alarm for scheduled workflows.
+#
+# GitHub only emails scheduled-workflow failures to whoever last edited the
+# cron expression, so a broken scheduled workflow can fail silently for days
+# (observed: ci-watchdog errored every 20 min for days on a top-level
+# `return` in its stdin script — discovered by accident, not alarm).
+#
+# Fires via workflow_run on EVERY workflow completion in this repo; the
+# job-level if: filters to event==schedule so PR/push/dispatch failures stay
+# quiet (a human is already watching those). The script dedups by issue
+# title: one tracker per failing scheduled workflow, auto-closed on green.
+#
+# The logic lives in .github/scripts/ (not inline) so it is node --check'able
+# and reviewable — see AGENTS.md "CI workflow authoring rules".
+name: Scheduled Failure Notifier
+
+on:
+  workflow_run:
+    workflows: ["*"]
+    types: [completed]
+
+permissions:
+  actions: read # read the triggering run's metadata
+  issues: write # open/comment/close the tracker issue
+  contents: read # checkout the notifier script
+
+jobs:
+  notify:
+    if: github.event.workflow_run.event == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Dedup/close failure tracker
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          RUN_NAME: ${{ github.event.workflow_run.name }}
+          RUN_URL: ${{ github.event.workflow_run.html_url }}
+          RUN_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+        run: node .github/scripts/notify-scheduled-failure.mjs
