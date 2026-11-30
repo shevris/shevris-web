@@ -1,0 +1,11 @@
+# zizmor configuration — scoped audit suppressions.
+# Keep ignores file-or-line-scoped with a reason, never global: a global
+# disable would let a genuinely dangerous trigger slip in later.
+rules:
+  dangerous-triggers:
+    ignore:
+      # notify-scheduled-failures.yml triggers on workflow_run — flagged by
+      # category. Safe: it reads only run metadata via env vars (name/url/
+      # conclusion), never checks out the triggering run's ref or downloads
+      # its artifacts, and its own code runs from the default branch.
+      - notify-scheduled-failures.yml

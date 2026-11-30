@@ -17,6 +17,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  issues: write # actions/stale reads/labels via the issues API
   pull-requests: write
   contents: write # required even with delete-branch: false
 
