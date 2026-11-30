@@ -15,9 +15,10 @@
 name: Scheduled Failure Notifier
 
 on:
-  # zizmor: ignore[dangerous-triggers]: only reads workflow_run metadata via
-  # env vars — never checks out the triggering run's ref or downloads its
-  # artifacts, and this workflow's own code runs from the default branch.
+  # workflow_run is zizmor-flagged by category; safe here — it only reads
+  # run metadata via env, never checks out the triggering ref or downloads
+  # artifacts, and this code runs from the default branch. The documented
+  # suppression lives in .github/zizmor.yml (file-scoped, reviewable).
   workflow_run:
     workflows: ["*"]
     types: [completed]
