@@ -29,3 +29,26 @@
 - `zizmor` (`.github/workflows/zizmor.yml`) statically audits every workflow change on PRs — unpinned actions, excessive permissions, template injection, credential persistence. It is a required check on `development`; fix findings properly or document a `zizmor: ignore[rule]` suppression with justification.
 - `ci-watchdog.yml` runs ~every 20 min (cron activates when it reaches `main`; `workflow_dispatch` works immediately) and re-dispatches required checks missing on stalled PR heads — heals dropped webhook events during GitHub outages. `check` (semantic-pr) is intentionally unmapped — it needs the PR title context; a missing one gets a comment with the manual nudge.
 - Required checks on `development`: `verify`, `check`, `gitleaks`, `osv-scan`, `zizmor`.
+
+## CI workflow authoring rules (learned the hard way)
+
+Two latent bugs shipped to `main` inside scheduled workflows and failed
+silently for days (2026-11): a top-level `return;` in a stdin
+`node <<'NODE'` script is a `SyntaxError` at runtime, and `actions/stale`
+needs `issues: write` ("Resource not accessible by integration" without it).
+Schedules only fire from `main`, so PR checks never saw either.
+
+- **Inline `run:` ≤ 3 lines, no control flow** — loops/conditionals/retries/
+  cleanup/>3 lines get extracted to `.github/scripts/` invoked after
+  `actions/checkout` (YAML-embedded code can't be checked, linted, or run
+  locally).
+- **Never bare `return` at top level of a stdin node script** — use
+  `process.exit(0)` or `(async () => { ... })()`.
+- **Dry-run scheduled workflows before merging** — `gh workflow run <file>
+--ref <branch>`; PR CI never exercises the cron path.
+- **Permissions audit per action** — `actions/stale` → `issues: write` +
+  `pull-requests: write`; missing perms surface as "Resource not accessible
+  by integration".
+- **Watch the watchers**: `notify-scheduled-failures.yml` opens a dedup
+  tracker issue per failing scheduled workflow and auto-closes on green —
+  GitHub only emails the cron's last editor, so this is the real alarm.
